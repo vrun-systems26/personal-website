@@ -128,32 +128,44 @@ const SITE = {
    {
     "place": "1st",
     "first": true,
+    "title": "Overall, NorCal Hacks 27",
+    "sub": "Index · solo · Dec 2026"
+   },
+   {
+    "place": "1st",
+    "first": true,
+    "title": "Overall, Sapiens Hackathon",
+    "sub": "Bob, a voice assistant for your workbench · hosted by Entrepreneurs First · Dec 2026"
+   },
+   {
+    "place": "1st",
+    "first": true,
     "title": "Overall, Bay Valley Hacks",
-    "sub": "Index · 400+ hackers"
+    "sub": "Index · solo · ~50 projects · Nov 2026"
    },
    {
     "place": "1st",
     "first": true,
     "title": "Overall, CSI Hacks",
-    "sub": "Fetch · 82+ teams"
+    "sub": "Fetch · 80+ teams · Jul 2026"
    },
    {
     "place": "Top 30",
     "first": false,
     "title": "High Honors, Veritas AI International High School Hackathon",
-    "sub": "Recall · solo · shortlisted in the top 30 of 1,000+ projects, 1,700+ students, 75+ countries · $1,250 scholarship"
+    "sub": "Recall · solo · 1,000+ projects from 75+ countries · $1,250 scholarship · Nov 2026"
    },
    {
     "place": "2nd",
     "first": false,
-    "title": "Open Hardware, Berkeley Robotics Hackathon",
-    "sub": "Ceres · 80+ teams, high schoolers only"
+    "title": "Open Hardware, UC Berkeley Robotics Hackathon",
+    "sub": "Ceres · high schoolers against college teams · Aug 2026"
    },
    {
     "place": "2nd",
     "first": false,
     "title": "Interactive Learning, Milpitas Hacks",
-    "sub": "Street Sweeper · 220+ participants"
+    "sub": "Street Sweeper · 220+ participants · Jun 2026"
    },
    {
     "place": "2nd",
@@ -165,13 +177,19 @@ const SITE = {
     "place": "2nd",
     "first": false,
     "title": "Novice Impromptu, Jon Lewis SVUDL Invitational",
-    "sub": "Speech & debate · 51 competitors, finals of 7"
+    "sub": "Speech & debate · 51 competitors, finals of 7 · Nov 2026"
+   },
+   {
+    "place": "37th",
+    "first": false,
+    "title": "Open Impromptu, Coast Forensic League Speech 2",
+    "sub": "Of 130 entries · one place from breaking, in my first Open tournament · Dec 2026"
    },
    {
     "place": "1st",
     "first": false,
     "title": "Dan black belt, Taekwondo",
-    "sub": "Testing for 2nd Dan in December"
+    "sub": "Earned May 2024 · testing for 2nd Dan in December"
    }
   ]
  },
@@ -205,7 +223,7 @@ const SITE = {
   "index-cabinet": {
    "title": "Index",
    "rawTitle": "Index",
-   "meta": "Solo · 1st Overall, Bay Valley Hacks",
+   "meta": "Solo · 1st Overall, Bay Valley Hacks and NorCal Hacks 27",
    "images": [
     {
      "src": "images/index-1.jpg",
@@ -614,6 +632,61 @@ const SITE = {
     }
    ]
   },
+  "bob": {
+   "title": "Bob",
+   "rawTitle": "Bob",
+   "meta": "Team of 4 · voice & Databricks · 1st Overall, Sapiens Hackathon",
+   "images": [
+    {
+     "src": "images/bob-1.jpg",
+     "alt": "Bob's start screen: an ESP32 and a servo as 3D twins on a cutting mat, with Bob saying to put your parts on the table"
+    },
+    {
+     "src": "images/bob-2.jpg",
+     "alt": "Step one of a build: the 3D twin of the desk, the live camera view in the corner and Bob's instruction as a caption"
+    },
+    {
+     "src": "images/bob-3.jpg",
+     "alt": "Close-up of a servo driver board in the 3D twin, with every pin modelled"
+    }
+   ],
+   "body": [
+    "A voice mentor for your workbench. A camera looks down at your desk, a 3D twin shows your real parts where they sit, and Bob talks you through the build one step at a time, then writes the code and uploads it to the board. I built the voice, hands-free and interruptible, and the Databricks step log.",
+    "Bob teaches instead of doing it for you: every step comes with a short why, and the hints get shorter as you improve. When the camera can't prove something, he asks you to check it yourself. Built in one day."
+   ],
+   "spec": [
+    [
+     "Voice",
+     "ElevenLabs speech, keys held in Supabase Edge Functions"
+    ],
+    [
+     "Vision",
+     "Overhead 4K camera, 15 Hz part tracker"
+    ],
+    [
+     "3D twin",
+     "three.js, models with named pin anchors"
+    ],
+    [
+     "Boards",
+     "Arduino Uno, Mega and ESP32 through arduino-cli"
+    ]
+   ],
+   "out": [
+    {
+     "label": "GitHub ↗",
+     "href": "https://github.com/rishith-c/bob"
+    },
+    {
+     "label": "Devpost ↗",
+     "href": "https://devpost.com/software/bob-qvu48p"
+    },
+    {
+     "label": "Demo ↗",
+     "href": "https://youtu.be/34twk9bzuDo"
+    }
+   ]
+  },
   "dial": {
    "title": "Dial",
    "rawTitle": "Dial",
@@ -846,6 +919,16 @@ const SITE = {
    ],
    "accent": "#a9bad0"
   },
+  "bob": {
+   "ramp": [
+    "#33220a",
+    "#70440a",
+    "#d07a1c",
+    "#f7bd45",
+    "#fff0c4"
+   ],
+   "accent": "#f7c552"
+  },
   "dial": {
    "ramp": [
     "#2e1411",
@@ -900,6 +983,11 @@ const SITE = {
  "software": {
   "title": "Software",
   "items": [
+   {
+    "to": "bob",
+    "label": "Bob",
+    "href": "#/software/bob"
+   },
    {
     "to": "dial",
     "label": "Dial",
