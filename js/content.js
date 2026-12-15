@@ -214,8 +214,8 @@ const SITE = {
     "sub": "Helping host this high school hackathon for software and hardware projects in San Jose."
    },
    {
-    "title": "Speech & Debate",
-    "sub": "Public forum and impromptu."
+    "title": "Speech",
+    "sub": "Impromptu and national extemp."
    }
   ]
  },

@@ -52,6 +52,14 @@ img{display:block;max-width:100%}
 .name:hover{color:var(--accent)}
 .name{transition:color .2s}
 .role{margin:12px 0 26px;font:300 13px/1.5 var(--mono);color:var(--mute);letter-spacing:.02em}
+/* the last word flips down like a departure board; the list is in the script right under it */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flip{display:inline-grid;perspective:260px;vertical-align:bottom}
+.flip>span{grid-area:1/1;white-space:nowrap;backface-visibility:hidden}
+.flip>.in{animation:flipin .45s cubic-bezier(.2,.8,.3,1) both}
+.flip>.out{animation:flipout .32s cubic-bezier(.5,0,.8,.4) both}
+@keyframes flipin{from{opacity:0;transform:translateY(-75%) rotateX(80deg)}}
+@keyframes flipout{to{opacity:0;transform:translateY(75%) rotateX(-80deg)}}
 .list{display:flex;flex-direction:column}
 .list a{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font:400 14.5px/1.2 var(--mono);letter-spacing:.08em;color:var(--mute);transition:color .3s,padding .3s}
 .list a i{margin-left:auto;font:400 12px/1 var(--mono);font-style:normal;letter-spacing:.06em;color:var(--mute)}
@@ -145,7 +153,25 @@ html.nogl .stage{background:url(images/arm-2.jpg) 60% 50%/auto 80vh no-repeat,va
 <div class="topfade" aria-hidden="true"></div>
 <div class="veil" id="veil"></div>
 <aside class="side">
-  <div class="who"><a class="name" href="#/"><span>Varun</span><span>Chilukuri</span></a><p class="role">robotics · San Jose</p></div>
+  <div class="who"><a class="name" href="#/"><span>Varun</span><span>Chilukuri</span></a><p class="role"><span class="sr">San Jose · robotics, taekwondo, speech, impromptu, national extemp</span><span aria-hidden="true">San Jose · <span class="flip"><span>robotics</span></span></span></p></div>
+  <script>
+  // robotics always comes first and holds for FIRST ms once the page has loaded; each later word holds for EACH ms
+  (() => {
+    const WORDS = ["robotics", "taekwondo", "speech", "tinkerer", "impromptu", "sidequester", "national extemp", "cable untangler", "serial prototyper"], FIRST = 5000, EACH = 2600;
+    const box = document.querySelector(".flip"), who = document.querySelector(".who");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { box.textContent = "robotics, taekwondo, speech"; return; }
+    let i = 0;
+    const next = () => {
+      if (document.hidden || who.matches(":hover")) return setTimeout(next, 700);   // wait while nobody is looking, or while it's being read
+      i = (i + 1) % WORDS.length;
+      const old = box.lastElementChild, now = document.createElement("span");
+      now.textContent = WORDS[i]; now.className = "in"; old.className = "out"; box.append(now);
+      setTimeout(() => old.remove(), 400);
+      setTimeout(next, i ? EACH : FIRST);
+    };
+    addEventListener("load", () => setTimeout(next, FIRST));
+  })();
+  </script>
   <nav class="list" id="tabs" aria-label="Sections, one per axis"></nav>
   <p class="hint" id="hint" aria-hidden="true">tap a drawer or a joint · ← → to step through</p>
   <nav class="links" aria-label="Links">
@@ -160,7 +186,7 @@ html.nogl .stage{background:url(images/arm-2.jpg) 60% 50%/auto 80vh no-repeat,va
 </aside>
 <section class="panel" id="panel" aria-live="polite"></section>
 
-<script src="js/content.js?v=821"></script><script src="js/kit.js"></script>
+<script src="js/content.js?v=822"></script><script src="js/kit.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import { studio, lights, canvasTex, rng, follow, rounded, lumpy, grime, drift, contact, T } from "./js/studio.js";
