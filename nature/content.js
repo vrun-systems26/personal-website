@@ -1,10 +1,5 @@
 // every word on the site. One plain sentence per project, then only what matters.
 const G = "https://github.com/vrun-systems26/";
-export const PLACES = [
-  { id: "bay", scene: "gate", name: "San Francisco Bay", short: "San Francisco", note: "My home", aria: "San Francisco Bay, my home" },
-  { id: "tahiti", scene: "falls", name: "Fautaua Waterfall", short: "Tahiti", note: "Tahiti, winter break 2026", aria: "Fautaua Waterfall in Tahiti, where I spent winter break 2026" },
-  { id: "athens", scene: "river", name: "Athens", short: "Athens", note: "Greece, where I hope to go next", aria: "Athens, Greece, where I hope to travel next" },
-];
 export const PAGES = [
   { id: "index", name: "Index", say: "A cabinet you can talk to: ask for something and a robot finds the right tray, brings it to you, then puts it back.",
     facts: [["Made for", "People who can't easily reach, search or remember"], ["Role", "Solo build, about $300 in parts"], ["Won", "1st overall at Bay Valley Hacks and NorCal Hacks 27"]],

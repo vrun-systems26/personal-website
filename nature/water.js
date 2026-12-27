@@ -1,13 +1,14 @@
 // The only live graphics on the page: one small WebGL strip below the horizon.
 //  - reflections: the scene was also rendered from a camera mirrored under the water; waves bend where we look into it
 //  - swell: two drifting layers of a small precomputed wave texture
+//  - boats: drawn inside the water, with a moving mirror image, a shadow and a waterline that rises and falls on the hull
 //  - ripples: a real 2-D wave equation on a 128 x 192 grid, stepped on the CPU (about 0.1 ms), pushed by the cursor and boats
 //  - fresnel, sun glitter and body colour are evaluated once per pixel; there is no ray marching and no 3-D library
 const AT = new URL(".", import.meta.url).href;   // pictures sit next to this file, wherever the page itself is
 const VS = "#version 300 es\nout vec2 v;void main(){v=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(v*2.-1.,0,1);}";
 const FS = `#version 300 es
 precision highp float; in vec2 v; out vec4 O;
-uniform sampler2D uMask,uHaze,uRefl,uWave,uRip,uUnder,uCau; uniform float uWs,uK; uniform vec4 uFr,uRf,uGr; uniform vec3 uSun,uSunC,uSea,uWb,uG; uniform float uEye,uT,uPx,uChop;
+uniform sampler2D uMask,uHaze,uRefl,uWave,uRip,uBoat,uNear; uniform float uWs; uniform vec4 uFr,uRf,uGr; uniform vec3 uSun,uSunC,uSea,uWb,uG; uniform float uEye,uT,uPx,uChop;
 vec3 dec(vec3 c){ c*=c; return c/max(1.-c,.004); }
 vec3 film(vec3 x){ x*=uWb; mat3 M=mat3(.842479,.0423283,.0423756,.0784336,.878469,.0784336,.0792237,.0791661,.879142);
   vec3 a=clamp((log2(max(M*x,1e-10))+12.47393)/16.5,0.,1.),b=a*a,c=b*b; a=15.5*c*b-40.14*c*a+31.96*c-6.868*b*a+.4298*b+.1191*a-.00232;
@@ -30,19 +31,40 @@ void main(){
   float F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));
   vec3 R=reflect(d,n); R.y=abs(R.y)+sg*.25; vec2 ru=(R.xy/max(R.z,.15)-uRf.xy)/(uRf.zw-uRf.xy); ru.y=1.-ru.y;
   float bl=sg*1.5/(uRf.w-uRf.y); vec3 e=dec(textureGrad(uRefl,ru,vec2(bl*.10,0),vec2(0,bl)).rgb);
+  vec4 ne=texture(uNear,v); vec3 q0=reflect(d,n); vec2 dv=(vec2(q0.x,-q0.y)/max(q0.z,.2)-t)*max(ne.g,.05)*1.5; vec2 bu=v+clamp(dv,-.05,.05)/vec2(uFr.z-uFr.x,-uFr.y);   // near the hull there is little room to bend, further out more
+  float sm=(.10+sg)*ne.g*.16/-uFr.y; vec4 bo=vec4(0); for(int i=0;i<6;i++){ float k=float(i)*.4-1.+(h1(gl_FragCoord.xy)-.5)*.16; bo+=texture(uBoat,bu+vec2(0,k*sm)); } bo*=.16667;
+  float cover=clamp(bo.a,0.,1.); e=e*(1.-cover)*(1.-.55*ne.r)+dec(bo.rgb/max(bo.a,.02))*cover; F=mix(F,max(F,.55),cover);
   vec3 h=normalize(uSun-d); vec2 z=h.xz/h.y+s; float v2=var*.62+.00045; float D=exp(-.5*dot(z,z)/v2)/(6.2832*v2);
-  float fh=.02+.98*pow(1.-max(dot(h,-d),0.),5.); vec3 sun=uSunC*min(D*fh/(4.*pow(h.y,4.)*max(nv,.06)),3.6);
-  vec3 body=uSea*(.75+1.6*max(0.,s.y*3.)+.4*gust);
-#ifdef CLEAR
-  vec2 pf=p+(s+rp*2.)*.55; vec2 uf=vec2(pf.x/pf.y,-uEye/pf.y); uf=vec2((uf.x-uFr.x)/(uFr.z-uFr.x),uf.y/uFr.y);                       // look through the bent surface at the bed
-  float c1=texture(uCau,pf*.235+uT*vec2(.011,.016)).r, c2=texture(uCau,pf.yx*.198-uT*vec2(.014,.009)+.37).r; float ca=min(c1,c2)*uK; // moving light on the bottom
-  body=dec(texture(uUnder,uf).rgb)*(.70+3.4*ca*ca*exp(-foot*9.)+rp.x*1.5);
-#endif
-  vec3 w=mix(body,e,F)+sun;
-  w=mix(w,vec3(.36,.33,.29)*(.5+.5*e),m.g*smoothstep(.35,.95,m.g*.75+b.b*.8+.12*sin(uT*.8+p.y*9.))*.55);   // thin foam where water meets rock
+  float fh=.02+.98*pow(1.-max(dot(h,-d),0.),5.); vec3 sun=uSunC*min(D*fh/(4.*pow(h.y,4.)*max(nv,.06)),3.6)*(1.-cover)*(1.-.9*ne.r);
+  vec3 body=uSea*(.75+1.6*max(0.,s.y*3.)+.4*gust)*(1.-.7*ne.r);
+  vec3 w=mix(body,e,F)+sun; w*=1.-.55*ne.a; w+=e*ne.b*(.35+.65*smoothstep(.35,.7,b.b+rp.y*4.));
+  w=mix(w,vec3(.36,.33,.29)*(.5+.5*e),m.g*smoothstep(.35,.95,m.g*.75+b.b*.8+.12*sin(uT*.8+p.y*9.))*.55*min(1.,uChop*1.3));   // thin foam where water meets rock
   vec3 o=film(dec(texture(uHaze,vec2(v.x,1.-v.y)).rgb)+m.b*w);
   vec2 k=gl_FragCoord.xy; float weave=h1(k)-.5; o+=weave*.022*(.35+dot(o,vec3(.3)));   // the same canvas grain as the painting
   O=vec4(o,1)*m.r; }`;
+
+// a boat is a flat picture with a height for every pixel, so the water can cut it at the true waterline as it rises and dips
+const BV = `#version 300 es
+uniform vec4 uBox,uAt; uniform vec2 uPiv,uMove,uAsp; uniform float uRoll; out vec2 a,l;
+void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); a=uAt.xy+c*uAt.zw; vec2 p=(uBox.xy+c*uBox.zw-uPiv)*uAsp; l=p; float s=sin(uRoll),k=cos(uRoll); p=vec2(k*p.x-s*p.y,s*p.x+k*p.y)/uAsp+uPiv+uMove; gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0,1); }`;
+const BM = `#version 300 es
+precision mediump float; in vec2 a,l; out vec4 O; uniform sampler2D uS; void main(){ O=texture(uS,a); }`;
+const BF = `#version 300 es
+precision highp float; in vec2 a,l; out vec4 O; uniform sampler2D uS,uH; uniform float uT,uZ,uUp,uRoll,uPh;
+void main(){ vec4 c=texture(uS,a); float x=l.x*uZ, h=texture(uH,a).r*1.2-.3+uUp-x*uRoll;                       // height of this bit of hull above the still water
+  float w=.013*sin(x*2.7+uT*1.3+uPh)+.007*sin(x*6.1-uT*1.9+uPh*2.+sin(x*1.7))*(.6+.4*sin(x*1.9+uPh))+.003*sin(x*13.7+uT*3.1+2.*sin(x*3.3)), g=h-w, e=max(fwidth(h),.004);
+  float up=smoothstep(-e,e,g); vec3 k=c.rgb*(1.-.50*exp(-max(g,0.)/.045)*up); k+=c.a*vec3(1.,.86,.62)*.34*exp(-pow((g-.012)/.010,2.))*(.35+.65*sin(x*17.+uT*2.3)*sin(x*7.-uT*1.1));   // wet planks, and a thin bright line of water against them
+  float sub=exp(min(g,0.)/.045)*.5; O=mix(vec4(c.rgb*vec3(.50,.46,.36),c.a)*sub,vec4(k,c.a),up); }`;
+// shadow, distance and contact line, drawn on the water plane around each hull
+const NF = `#version 300 es
+precision highp float; in vec2 v; out vec4 O; uniform vec4 uFr,uB[9]; uniform vec2 uSd; uniform float uEye;
+float hw(float e){ return .0245*pow(max(1.-pow(e,2.3),0.),.75)+.001; }
+void main(){ vec2 t=vec2(mix(uFr.x,uFr.z,v.x),min(mix(uFr.y,0.,v.y),-.002)); float r=uEye/-t.y; vec2 p=vec2(t.x,1.)*r; vec4 o=vec4(0);
+  for(int i=0;i<9;i++){ vec4 B=uB[i]; float s=B.w; vec2 q=(p-B.xy)/s; if(abs(q.x)>.34||q.y>.12||q.y<-.75)continue; float c=cos(B.z),n=sin(B.z); mat2 M=mat2(c,n,-n,c); vec2 u=M*q, sd=M*uSd;
+    float a=min(abs(u.x)/.097,1.); float d=max(abs(u.y)-hw(a),abs(u.x)-.091); float sh=0.; for(int k=1;k<9;k++){ float L=float(k)*.030; vec2 f=u+sd*L; float ea=min(abs(f.x)/.097,1.); float top=.021+.025*pow(ea,2.6); float in_=smoothstep(.010+.05*L,-.004-.02*L,max(abs(f.y)-hw(ea),abs(f.x)-.091)); sh=max(sh,in_*smoothstep(-.006,.012,top-L*.118)*(1.-L*2.4)); }
+    o.r=max(o.r,max(sh,.75*exp(-max(d,0.)/.016))); o.b=max(o.b,exp(-pow((d-.0032)/.0028,2.))); o.a=max(o.a,exp(-max(d,0.)/.007));
+    float along=(B.y-r)/B.y; o.g=max(o.g,smoothstep(.16,.10,abs(q.x))*max(along,0.)); }
+  O=o; }`;
 
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 // load a picture, trying again a few times if the connection drops
@@ -51,11 +73,10 @@ export const pic = (src, n = 0) => new Promise((ok, no) => { const i = new Image
 export async function water(canvas, scene, meta, frame) {
   const F = meta.frames[frame], g = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
   if (!g) return null;
-  const P = `${AT}plates/${scene}-${frame}-`, [mask, haze, refl, wave] = await Promise.all([pic(P + "mask.webp"), pic(P + "haze.png"), pic(P + "refl.webp"), pic(AT + "plates/waves.png")]);
+  const P = `${AT}plates/${scene}-${frame}-`, [mask, haze, refl, wave, boats, mirror, height] = await Promise.all([pic(P + "mask.webp"), pic(P + "haze.png"), pic(P + "refl.webp"), pic(AT + "plates/waves.png"), pic(P + "boats.webp"), pic(P + "mirror.webp"), pic(P + "height.png")]);
   const p = g.createProgram();
-  const clear = !!meta.caustic, [under, cau] = clear ? await Promise.all([pic(P + "under.webp"), pic(AT + "plates/caustic.webp")]) : [];
-  for (const [k, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, clear ? FS.replace("precision", "#define CLEAR\nprecision") : FS]]) { const x = g.createShader(k); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); g.attachShader(p, x); }
-  g.linkProgram(p); g.useProgram(p);
+  const make = (p, vs, fs) => { for (const [k, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const x = g.createShader(k); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); g.attachShader(p, x); } g.linkProgram(p); g.useProgram(p); return p; };
+  make(p, VS, FS);
   const U = (n) => g.getUniformLocation(p, n), an = g.getExtension("EXT_texture_filter_anisotropic");
   const tex = (i, n, im, mip, wrap, aniso) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.uniform1i(U(n), i);
     if (im) g.texImage2D(g.TEXTURE_2D, 0, g.RGB8, g.RGB, g.UNSIGNED_BYTE, im);
@@ -63,7 +84,24 @@ export async function water(canvas, scene, meta, frame) {
     const w = wrap ? g.REPEAT : g.CLAMP_TO_EDGE; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, w);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, mip ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); if (aniso && an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, aniso); };
   g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
-  tex(0, "uMask", mask); tex(1, "uHaze", haze); tex(2, "uRefl", refl, 1, 0, 8); tex(3, "uWave", wave, 1, 1, 4); tex(4, "uRip", null); if (clear) { tex(5, "uUnder", under, 1); tex(6, "uCau", cau, 1, 1, 4); g.uniform1f(U("uK"), meta.caustic); }
+  tex(0, "uMask", mask); tex(1, "uHaze", haze); tex(2, "uRefl", refl, 1, 0, 8); tex(3, "uWave", wave, 1, 1, 4); tex(4, "uRip", null);
+
+  // ---- boats
+  const [x0, y0, x1, y1] = F.frame, hz = F.hz, order = F.boats.map((b, i) => i).sort((a, b) => F.boats[b].z - F.boats[a].z);
+  const plain = (i, im, fmt, pre) => { g.activeTexture(g.TEXTURE0 + i); const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); im.width ? g.texImage2D(g.TEXTURE_2D, 0, fmt, fmt, g.UNSIGNED_BYTE, im) : g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, im[0], im[1], 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [k, q] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, q); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return x; };
+  const big = Math.round(960 * -y0 / (x1 - x0)), small = Math.round(512 * -y0 / (x1 - x0)), fbo = (x) => { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, x, 0); return f; };
+  const fMir = fbo(plain(5, [960, big])), fNear = fbo(plain(6, [512, small])); g.bindFramebuffer(g.FRAMEBUFFER, null); g.uniform1i(U("uBoat"), 5); g.uniform1i(U("uNear"), 6);
+  plain(7, boats, g.RGBA, true); plain(8, height, g.RGB, false); plain(9, mirror, g.RGBA, true);
+  const spr = (fs) => { const q = make(g.createProgram(), BV, fs), u = {}; for (const n of ["uBox", "uAt", "uPiv", "uMove", "uAsp", "uRoll", "uS", "uH", "uT", "uZ", "uUp", "uPh"]) u[n] = g.getUniformLocation(q, n); g.uniform2f(u.uAsp, x1 - x0, -y0); return { q, u }; };
+  const hull = spr(BF), glass = spr(BM); g.useProgram(hull.q); g.uniform1i(hull.u.uS, 7); g.uniform1i(hull.u.uH, 8); g.useProgram(glass.q); g.uniform1i(glass.u.uS, 9);
+  const near = make(g.createProgram(), VS, NF), NB = g.getUniformLocation(near, "uB"), spots = new Float32Array(36); g.uniform4f(g.getUniformLocation(near, "uFr"), ...F.frame); g.uniform2f(g.getUniformLocation(near, "uSd"), meta.sun[0] / Math.hypot(meta.sun[0], meta.sun[2]), meta.sun[2] / Math.hypot(meta.sun[0], meta.sun[2])); g.uniform1f(g.getUniformLocation(near, "uEye"), meta.eye);
+  g.useProgram(p); const none = { x: 0, y: 0, r: 0 };
+  function sprites({ q, u }, box, at, size, fleet, up, t) { // boxes are fractions of the whole picture; the canvas starts at the horizon
+    g.useProgram(q); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); if (u.uT) g.uniform1f(u.uT, t);
+    for (const i of order) { const b = F.boats[i], m = fleet?.[i] || none, [l, tp, w, h] = b[box], [ax, ay, aw, ah] = b[at], k = 1 - hz;
+      g.uniform4f(u.uBox, l, (tp - hz) / k, w, h / k); g.uniform4f(u.uAt, ax / size[0], ay / size[1], aw / size[0], ah / size[1]); g.uniform2f(u.uPiv, (b.x / b.z - x0) / (x1 - x0), meta.eye / b.z / -y0); g.uniform2f(u.uMove, m.x / b.z / (x1 - x0), -up * m.y / b.z / -y0); g.uniform1f(u.uRoll, -up * m.r);
+      if (u.uZ) { g.uniform1f(u.uZ, b.z); g.uniform1f(u.uUp, m.y); g.uniform1f(u.uPh, i * 2.1); } g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
+    g.disable(g.BLEND); }
 
   // ---- ripples. The grid is log-polar around the viewer: the map is conformal, so the plain wave equation still holds,
   // and every cell covers about the same number of screen pixels near and far.
@@ -80,28 +118,17 @@ export async function water(canvas, scene, meta, frame) {
     for (let j = 1; j < GH - 1; j++) for (let k = j * GW + 1, z = k + GW - 2; k < z; k++) { const dx = A[k + 1] - A[k - 1], dy = A[k + GW] - A[k - GW]; const u = dx * 127, w = dy * 127; up[k * 2] = u > 127 ? 255 : u < -128 ? 0 : 128 + u; up[k * 2 + 1] = w > 127 ? 255 : w < -128 ? 0 : 128 + w; const q = u < 0 ? -u : u; if (q > e) e = q; }
     calm = e < 1 ? calm + 1 : 0; g.activeTexture(g.TEXTURE4); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, GW, GH, g.RG, g.UNSIGNED_BYTE, up);
   }
-  const [x0, y0, x1] = F.frame;
   g.uniform4f(U("uFr"), ...F.frame); g.uniform4f(U("uRf"), ...F.refl); g.uniform4f(U("uGr"), th0, r0, GW * dr, GH * dr); g.uniform3f(U("uSun"), ...meta.sun); g.uniform3f(U("uSunC"), ...meta.sunC); g.uniform3f(U("uSea"), ...meta.sea);
-  g.uniform3f(U("uWb"), ...meta.wb); g.uniform3f(U("uG"), 1, meta.sat, meta.con); g.uniform1f(U("uEye"), meta.eye); g.uniform1f(U("uChop"), meta.chop ?? 1); g.uniform1f(U("uWs"), meta.scale ?? 1);
+  g.uniform3f(U("uWb"), ...meta.wb); g.uniform3f(U("uG"), 1, meta.sat, meta.con); g.uniform1f(U("uEye"), meta.eye); g.uniform1f(U("uChop"), meta.chop ?? 1); g.uniform1f(U("uWs"), meta.scale ?? 1); const TT = U("uT");
   return {
-    size(w) { const h = Math.round(w * -y0 / (x1 - x0)); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } g.viewport(0, 0, w, h); g.uniform1f(U("uPx"), (x1 - x0) / w); },
-    draw(t) { step(); g.uniform1f(U("uT"), t); g.drawArrays(g.TRIANGLES, 0, 3); },
+    size(w) { const h = Math.round(w * -y0 / (x1 - x0)); if (canvas.width !== w) { canvas.width = w; canvas.height = h; } g.useProgram(p); g.uniform1f(U("uPx"), (x1 - x0) / w); },
+    draw(t, fleet, hulls = true) {
+      step(); F.boats.forEach((b, i) => spots.set([b.x + (fleet?.[i].x || 0), b.z, b.a, b.s], i * 4));
+      g.bindFramebuffer(g.FRAMEBUFFER, fMir); g.viewport(0, 0, 960, big); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); sprites(glass, "rbox", "rat", F.mirror, fleet, -1, t);
+      g.bindFramebuffer(g.FRAMEBUFFER, fNear); g.viewport(0, 0, 512, small); g.useProgram(near); g.uniform4fv(NB, spots); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, canvas.width, canvas.height); g.useProgram(p); g.uniform1f(TT, t); g.drawArrays(g.TRIANGLES, 0, 3);
+      if (hulls) sprites(hull, "box", "at", F.atlas, fleet, 1, t);
+    },
     push, at, gl: g,
   };
-}
-
-// the waterfall: streaks that obey gravity (time to fall a height h is sqrt(2h/g), so they stretch and speed up on the way down)
-export async function fall(canvas, scene, frame) {
-  const g = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!g) return null;
-  const [m, s] = await Promise.all([pic(`${AT}plates/${scene}-${frame}-fall.webp`), pic(AT + "plates/streak.webp")]); canvas.width = 192; canvas.height = Math.round(192 * m.height / m.width);
-  const p = g.createProgram(), F = `#version 300 es
-precision highp float; in vec2 v; out vec4 O; uniform sampler2D uM,uS; uniform float uT;
-void main(){ vec2 u=vec2(v.x,1.-v.y); float c=texture(uM,u).r; float h=u.y+.03, f=sqrt(h)*1.55; float x=u.x+.012*sin(u.y*9.+uT*1.3)*u.y;
-  float a=texture(uS,vec2(x*1.1,f*.9-uT*.62)).r, b=texture(uS,vec2(x*2.3+.4,f*1.25-uT*.80)).r; float k=a*.62+b*.5;
-  float lit=smoothstep(.44,.86,k), dk=smoothstep(.48,.20,k); float al=c*(lit*.62+dk*.34); vec3 col=mix(vec3(.42,.46,.46),vec3(.96,.98,.98),lit/(lit+dk+1e-3));
-  float sp=smoothstep(.70,1.,u.y)*smoothstep(.5,.12,abs(u.x-.5))*smoothstep(1.,.93,u.y); float n=texture(uS,vec2(u.x*.5+.1*sin(uT*.2),u.y*.35+uT*.05)).r*texture(uS,vec2(u.x*.7-uT*.02,u.y*.2+uT*.08)).r; float ms=sp*n*.95; al=al*(1.-ms)+ms; col=mix(col,vec3(.87,.90,.89),ms/max(al,.01));
-  O=vec4(col*al,al); }`;
-  for (const [k, q] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, F]]) { const x = g.createShader(k); g.shaderSource(x, q); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); g.attachShader(p, x); } g.linkProgram(p); g.useProgram(p);
-  [[m, "uM", g.CLAMP_TO_EDGE], [s, "uS", g.REPEAT]].forEach(([im, n, w], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGB8, g.RGB, g.UNSIGNED_BYTE, im); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, w); g.uniform1i(g.getUniformLocation(p, n), i); });
-  const T = g.getUniformLocation(p, "uT"); g.viewport(0, 0, canvas.width, canvas.height); return { gl: g, draw(t) { g.uniform1f(T, t % 1000); g.drawArrays(g.TRIANGLES, 0, 3); } };
 }
