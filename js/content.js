@@ -156,6 +156,18 @@ const SITE = {
     "sub": "Recall · solo · 1,000+ projects from 75+ countries · $1,250 scholarship · Nov 2026"
    },
    {
+    "place": "Top 10",
+    "first": false,
+    "title": "ML Empowerment Build Challenge 4.0",
+    "sub": "Index · international · 636 participants · Dec 2026"
+   },
+   {
+    "place": "HM",
+    "first": false,
+    "title": "Honorable Mention, STEM2CONNECT AI Hackathon",
+    "sub": "Index · international · 913 participants · Dec 2026"
+   },
+   {
     "place": "2nd",
     "first": false,
     "title": "Open Hardware, UC Berkeley Robotics Hackathon",
@@ -206,12 +218,20 @@ const SITE = {
    },
    {
     "title": "Hackathon Club",
-    "sub": "Co-founder and vice president. About 40 members; we teach students to build projects and win hackathons."
+    "sub": "Co-founder and vice president. About 50 regular members; we teach students to build projects and win hackathons."
    },
    {
     "title": "Almaden Hacks",
     "href": "https://almadenhacks.com/",
-    "sub": "Helping host this high school hackathon for software and hardware projects in San Jose."
+    "sub": "Co-founder and outreach lead of a free, student-led San Jose hackathon set for June 2027. Sponsors include ElevenLabs, iFixit, PCBWay, JLCPCB and Sweep Dynamics."
+   },
+   {
+    "title": "GrandHacks",
+    "sub": "Co-founder, in a group of 9, of an overnight hackathon for high and middle schoolers in the Bay Area."
+   },
+   {
+    "title": "USAAI",
+    "sub": "President of Leland High's chapter: weekly AI lessons and mini hackathons."
    },
    {
     "title": "Speech",
