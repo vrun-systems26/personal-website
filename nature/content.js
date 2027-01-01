@@ -29,7 +29,7 @@ export const PAGES = [
     ["Gaming mouse", "A mouse I designed from scratch, with arrow keys built into the shell.", "gaming-mouse", G + "Custom-Gaming-Mouse"],
     ["MARS-61", "Custom gears for a stronger robot arm. On hold for now.", "mars61"]] },
   { id: "software", name: "Software", cards: [
-    ["Bob", "A voice assistant that watches your workbench and talks you through building electronics. 1st overall, Sapiens Hackathon.", "bob-1", "https://youtu.be/34twk9bzuDo", "Watch the demo"],
+    ["Bob", "A voice assistant that watches your workbench and talks you through building electronics. 1st overall at Sapiens, 3rd of 252 at Innovate for Impact.", "bob-1", "https://youtu.be/34twk9bzuDo", "Watch the demo"],
     ["Dial", "Send money home with one phone call, in your own language. Family picks up cash with a 6-digit code.", "dial-1", "https://dial-a-dollar.vercel.app", "Try it"],
     ["Arrival", "Turns a phone scan of a kitchen into a simulation where robots learn to work safely around people. I led safety on a team of 30.", "arrival-2", "https://arrival.exealabs.org", "See it"]] },
   { id: "now", name: "Currently", rows: [
@@ -43,5 +43,6 @@ export const PAGES = [
   { id: "awards", name: "Awards", awards: [
     ["1st", "NorCal Hacks 27", "Index"], ["1st", "Bay Valley Hacks", "Index"], ["1st", "Sapiens Hackathon", "Bob"], ["1st", "CSI Hacks", "Fetch"],
     ["2nd", "UC Berkeley Robotics Hackathon, Open Hardware", "Ceres"], ["2nd", "Milpitas Hacks, Interactive Learning", "Street Sweeper"], ["2nd", "Leland Science Fair", "MagLift"], ["2nd", "Jon Lewis SVUDL, Novice Impromptu", "Speech"],
+    ["3rd", "Innovate for Impact, Outstanding Innovation", "Bob"],
     ["Top 10", "ML Empowerment Build Challenge", "Index"], ["Top 30", "Veritas AI Hackathon, High Honors", "Recall"], ["Hon. mention", "STEM2CONNECT AI Hackathon", "Index"], ["37th", "Coast Forensic League, Open Impromptu", "of 130"], ["1st Dan", "Taekwondo black belt", "2024"]] },
 ];

@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s), view = $("#view"), stage = $("#stage
 const still = matchMedia("(prefers-reduced-motion: reduce)"), Q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const where = () => { const p = location.hash.replace("index-cabinet", "index").split(/[#/]+/); return PAGES.find((q) => p.includes(q.id)) || null; };   // older links such as #/bay/index still work
 
-const N = PAGES.length, BAY = 2 * Math.PI / N, RC = 2.45;                                                       // nine pillars, one for each page, standing 2.45 units from the middle
+const N = PAGES.length, BAY = 2 * Math.PI / N, RC = 2.45, ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"], WIDE = ROMAN.map((r) => [...r].reduce((w, l) => w + (l === "I" ? .333 : .722), 0));                                                       // nine pillars, one for each page, standing 2.45 units from the middle
 let cur = null, sea = $("#sea"), meta, frame, F, W, H, X, Y, sim, flock, els = [];
 
 // ---- pictures and measurements for one window shape
@@ -29,17 +29,19 @@ let seen = NaN;
 function pillars() {
   if (Math.abs(st.th - seen) < 1e-4) return; seen = st.th; if (flock) { flock.turned(); if (still.matches) flock.draw(); } const [x0, y0, x1, y1] = F.frame, u = W / (x1 - x0), v = H / (y1 - y0);
   for (const e of els) { const a = st.th + e.i * BAY, c = Math.cos(a), z = F.zc - RC * c, hw = Math.max(22, RC * BAY * .5 * Math.max(c, 0) / z * u), cx = (RC * Math.sin(a) / z - x0) * u, t = (y1 - (5.0 - meta.eye) / z) * v, b = (y1 - (.35 - meta.eye) / z) * v;
-    e.a.style.cssText = `left:${(cx - hw).toFixed(1)}px;top:${t.toFixed(1)}px;width:${(hw * 2).toFixed(1)}px;height:${(b - t).toFixed(1)}px;z-index:${Math.round(c * 9) + 9}${c < .2 ? ";pointer-events:none" : ""}`; }
+    e.a.style.cssText = `left:${(cx - hw).toFixed(1)}px;top:${t.toFixed(1)}px;width:${(hw * 2).toFixed(1)}px;height:${(b - t).toFixed(1)}px;z-index:${Math.round(c * 9) + 9}${c < .2 ? ";pointer-events:none" : ""}`;
+    const k = z - .27, f = Math.max(0, Math.min(1, (c - .3) / .25)), q = Math.max(.245 * v / k, 12.5), fit = Math.min(1, .40 * u / k / (WIDE[e.i] * q));          // its number, cut into the middle of the shaft; wide ones are cut narrower
+    e.n.style.cssText = `font-size:${q.toFixed(2)}px;opacity:${f.toFixed(2)};transform:translate(${hw.toFixed(1)}px,${((y1 - (3.2 - meta.eye) / k) * v - t).toFixed(1)}px) translate(-50%,-50%) scaleX(${fit.toFixed(3)})`; }
 }
 async function build(kit) { // puts the scene on the page
   meta = kit.meta; frame = tall(); F = meta.frames[frame]; plate.src = kit.bg.src; view.classList.remove("live");
   const old = sim?.gl; sim = null; const fresh = sea.cloneNode(); sea.replaceWith(fresh); sea = fresh; old?.getExtension("WEBGL_lose_context")?.loseContext();
   sea.style.height = (F.top - F.frame[1]) / (F.frame[3] - F.frame[1]) * 100 + "%"; sky.style.height = (F.frame[3] - F.sky) / (F.frame[3] - F.frame[1]) * 100 + "%"; flock = null; sky.width = 1;
-  if (!els.length) els = PAGES.map((p, i) => { const a = document.createElement("a"); a.className = "mark"; a.href = "#/" + p.id; a.setAttribute("aria-label", p.name); a.draggable = false; marks.append(a); const e = { p, a, i, hot: 0, over: false };
+  if (!els.length) els = PAGES.map((p, i) => { const a = document.createElement("a"); a.className = "mark"; a.href = "#/" + p.id; a.setAttribute("aria-label", p.name); a.draggable = false; const n = document.createElement("i"); n.textContent = ROMAN[i]; n.ariaHidden = "true"; a.append(n); marks.append(a); const e = { p, a, n, i, hot: 0, over: false };
     a.addEventListener("pointerenter", (ev) => { e.over = ev.pointerType === "mouse"; wake(); }); a.addEventListener("pointerleave", () => { e.over = false; wake(); }); a.addEventListener("focus", () => { if (a.matches(":focus-visible") && !cur) face(i); }); return e; });
   layout(); document.querySelectorAll(".mist").forEach((m) => (m.src = `${AT}plates/mist-river.webp`));
   const mine = F; if (!Q.has("still") && Q.get("birds") !== "0") birds(sky, meta, frame, () => st.th).then((b) => { if (b && mine === F) { flock = b; b.size(W); wake(); } }).catch((e) => console.warn("birds off:", e.message));
-  return water(sea, "river", meta, frame).then((s) => { if (mine !== F || !s) return; sim = s; quality(); if (!Q.has("still")) { paint(0); view.classList.add("live"); wake(); if (!shown && !cur && !still.matches) setTimeout(() => { if (!cur && !shown) face(1, .35); }, 900); } }).catch((e) => console.warn("water off:", e.message));
+  return water(sea, "river", meta, frame).then((s) => { if (mine !== F) return; if (!s) { if (!shown) { st.th = 0; pillars(); } return; } sim = s; quality(); if (!Q.has("still")) { paint(0); view.classList.add("live"); wake(); if (!shown && !cur && !still.matches) setTimeout(() => { if (!cur && !shown) face(0, .35); }, 900); } }).catch((e) => { if (!sim && !shown) { st.th = 0; pillars(); } console.warn("water off:", e.message); });
 }
 
 // ---- pages
@@ -118,5 +120,6 @@ view.addEventListener("wheel", (e) => { if (cur || !F || e.ctrlKey) return; e.pr
 addEventListener("keydown", (e) => { if (e.key === "Escape" && cur) location.hash = "#/"; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && cur) location.hash = "#/" + PAGES[(PAGES.indexOf(cur) + d + N) % N].id; else if (d && F) { const i = ((goal ?? here()) + d + N * 9) % N; if (marks.contains(document.activeElement)) els[i].a.focus({ preventScroll: true }); face(i); } });
 addEventListener("resize", async () => { if (!F) return; if (tall() !== frame) { const f = tall(), k = await pack(f); if (f === tall() && f !== frame) await build(k); } layout(); wake(); });
 addEventListener("hashchange", show);
-cur = where(); await pack().then(build).catch((e) => console.warn("scene:", e.message)); show();
+cur = where(); if (!cur && !still.matches && !Q.has("still")) st.th = BAY;   // it opens one pillar early and turns to I
+await pack().then(build).catch((e) => console.warn("scene:", e.message)); show();
 window.__water = { get sim() { return sim; }, get sea() { return sea; }, F: () => F, get marks() { return els; }, get flock() { return flock; }, st, rest, face, here, get goal() { return goal; } };

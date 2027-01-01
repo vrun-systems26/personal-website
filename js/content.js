@@ -162,6 +162,12 @@ const SITE = {
     "sub": "Index · international · 636 participants · Dec 2026"
    },
    {
+    "place": "3rd",
+    "first": false,
+    "title": "Outstanding Innovation, Innovate for Impact",
+    "sub": "Bob · international · 252 projects · Dec 2026"
+   },
+   {
     "place": "HM",
     "first": false,
     "title": "Honorable Mention, STEM2CONNECT AI Hackathon",
@@ -201,7 +207,7 @@ const SITE = {
     "place": "1st",
     "first": false,
     "title": "Dan black belt, Taekwondo",
-    "sub": "Earned May 2024 · testing for 2nd Dan in December"
+    "sub": "Earned May 2024"
    }
   ]
  },
@@ -655,7 +661,7 @@ const SITE = {
   "bob": {
    "title": "Bob",
    "rawTitle": "Bob",
-   "meta": "Team of 4 · voice & Databricks · 1st Overall, Sapiens Hackathon",
+   "meta": "Team of 4 · voice & Databricks · 1st Overall, Sapiens Hackathon · 3rd Place, Innovate for Impact",
    "images": [
     {
      "src": "images/bob-1.jpg",
